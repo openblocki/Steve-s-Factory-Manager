@@ -191,11 +191,15 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
                 return super.getMouseOver();
             }
         });
-        buttons.add(new Button(Localization.EXPORT){
+
+
+        //TODO Fix why the Buttons are one slot to low
+        buttons.add(new Button(Localization.EXPORT) {
             @Override
             protected void onClick(DataReader dr) {
                 return;
             }
+
             @Override
             public boolean onClick(DataWriter dw) {
                 try {
@@ -205,9 +209,7 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
                     CompressedStreamTools.writeCompressed(tagCompount, baos);
                     String export = Base64.getEncoder().encodeToString(baos.toByteArray());
                     GuiScreen.setClipboardString(export);
-                }
-                catch (Exception e)
-                {
+                } catch (Exception e) {
                     LOGGER.error(e);
                 }
 
@@ -224,8 +226,9 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
                 return true;
             }
         });
-        buttons.add(new Button(Localization.IMPORT)
-        {
+
+        buttons.add(new Button(Localization.IMPORT) {
+
             @Override
             protected void onClick(DataReader dr) {
                 NBTTagCompound nbt = dr.readNBT();
@@ -238,17 +241,18 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
 
             @Override
             public boolean onClick(DataWriter dw) {
-                //importFromClipBoard();
+                //Before actually Importing add Popup to ask User if they actually want to => Will override everything
 
                 String clipboard = GuiScreen.getClipboardString().trim();
                 NBTTagCompound nbt = null;
 
-                byte[] data = Base64.getDecoder().decode(clipboard);
                 try {
+                    byte[] data = Base64.getDecoder().decode(clipboard);
                     nbt = CompressedStreamTools.readCompressed(new ByteArrayInputStream(data));
+
                 }
-                catch (Exception e)
-                {
+                catch (Exception e) {
+                    // PopUp Telling the User that Import Failed => Not an actual export
                     LOGGER.error(e);
                 }
 
@@ -267,39 +271,6 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
             }
         });
 
-    }
-
-    private void importFromClipBoard(){
-        String clipboard = GuiScreen.getClipboardString().trim();
-        NBTTagCompound nbt = null;
-
-        byte[] data = Base64.getDecoder().decode(clipboard);
-        try {
-            nbt = CompressedStreamTools.readCompressed(new ByteArrayInputStream(data));
-        }
-        catch (Exception e)
-        {
-            LOGGER.error(e);
-        }
-
-        if(nbt == null)
-        {
-            return;
-        }
-
-        items.clear();
-        zLevelRenderingList.clear();
-        readContentFromNBT(nbt, true);
-        updateVariables();
-        markDirty();
-
-        for (Object o : worldObj.playerEntities) {
-            EntityPlayer player = (EntityPlayer) o;
-            if (player.openContainer instanceof ContainerManager
-                && ((ContainerManager) player.openContainer).getManager() == this) {
-                ((ContainerManager) player.openContainer).resync();
-            }
-        }
     }
 
     private List<Integer> removedIds;
@@ -421,7 +392,6 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
                     }
                 }
             }
-
         }
 
         if (!firstInventoryUpdate) {
@@ -1005,13 +975,17 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
         for (FlowComponent item : items) {
             item.linkParentAfterLoad();
         }
-
-        NBTTagList variablesTag = nbtTagCompound.getTagList(NBT_VARIABLES, 10);
-        for (int i = 0; i < variablesTag.tagCount(); i++) {
-            NBTTagCompound variableTag = variablesTag.getCompoundTagAt(i);
-            variables[i].readFromNBT(variableTag);
+        if (pickup) {
+            for (Variable variable : variables) {
+                variable.clearContainers();
+                variable.setExecuted(false);
+            }
+        } else {
+            NBTTagList variablesTag = nbtTagCompound.getTagList(NBT_VARIABLES, 10);
+            for (int i = 0; i < variablesTag.tagCount(); i++) {
+                variables[i].readFromNBT(variablesTag.getCompoundTagAt(i));
+            }
         }
-
     }
 
     public void writeContentToNBT(NBTTagCompound nbtTagCompound, boolean pickup) {

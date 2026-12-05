@@ -66,6 +66,8 @@ public abstract class ComponentMenuContainer extends ComponentMenu {
     private static final int CHECK_BOX_FILTER_Y = 5;
     private static final int CHECK_BOX_FILTER_SPACING = 12;
 
+    private static final int VARIABLE_COLORS_LENGTH = VariableColor.values().length;
+
     private Page currentPage;
     protected List<Integer> selectedInventories;
     private List<IContainerSelection> inventories;
@@ -859,34 +861,35 @@ public abstract class ComponentMenuContainer extends ComponentMenu {
             selectedInventories.add((int) nbtTagCompound.getShort(NBT_SELECTION));
             setOption(0);
         } else {
-            if (!pickup) {
-                NBTTagList tagList = nbtTagCompound.getTagList(NBT_SELECTION, 10);
+            NBTTagList tagList = nbtTagCompound.getTagList(NBT_SELECTION, 10);
+            for (int i = 0; i < tagList.tagCount(); i++) {
+                NBTTagCompound selectionTag = tagList.getCompoundTagAt(i);
 
-                for (int i = 0; i < tagList.tagCount(); i++) {
-                    NBTTagCompound selectionTag = tagList.getCompoundTagAt(i);
+                int id = selectionTag.getShort(NBT_SELECTION_ID);
 
-                    int id = (int) selectionTag.getShort(NBT_SELECTION_ID);
+                // variables now use the 16 first ids
+                if (version < 7) {
+                    id += VARIABLE_COLORS_LENGTH;
+                }
 
-                    // variables now use the 16 first ids
-                    if (version < 7) {
-                        id += VariableColor.values().length;
-                    }
+                // in pickup mode only keep variables, after the version shift so old ids are classified correctly
+                if (!pickup || id < VARIABLE_COLORS_LENGTH) {
                     selectedInventories.add(id);
                 }
             }
-            setOption(nbtTagCompound.getByte(NBT_SHARED));
         }
+        setOption(nbtTagCompound.getByte(NBT_SHARED));
     }
 
     @Override
     public void writeToNBT(NBTTagCompound nbtTagCompound, boolean pickup) {
         NBTTagList tagList = new NBTTagList();
 
-        if (!pickup) {
-            for (int i = 0; i < selectedInventories.size(); i++) {
+        for (int id : selectedInventories) {
+            if(!pickup || id < VARIABLE_COLORS_LENGTH ){
                 NBTTagCompound selectionTag = new NBTTagCompound();
 
-                selectionTag.setShort(NBT_SELECTION_ID, (short) (int) selectedInventories.get(i));
+                selectionTag.setShort(NBT_SELECTION_ID, (short) id);
                 tagList.appendTag(selectionTag);
             }
         }
@@ -1038,5 +1041,4 @@ public abstract class ComponentMenuContainer extends ComponentMenu {
             currentPage = targetPage;
         }
     }
-
 }
