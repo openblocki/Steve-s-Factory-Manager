@@ -117,6 +117,21 @@ public class ContainerManager extends ContainerBase {
         oldIdIndexToRemove = manager.getRemovedIds().size();
     }
 
+    public TileEntityManager getManager() {
+        return manager;
+    }
+
+    public void resync() {
+        for (ICrafting crafter : getCrafters()) {
+            PacketHandler.sendAllData(this, crafter, manager);
+        }
+        oldComponents = new ArrayList<FlowComponent>();
+        for (FlowComponent component : manager.getFlowItems()) {
+            oldComponents.add(component.copy());
+        }
+        oldIdIndexToRemove = manager.getRemovedIds().size();
+    }
+
     private List<FlowComponent> oldComponents;
     private List<WorldCoordinate> oldInventories;
     private int oldIdIndexToRemove;

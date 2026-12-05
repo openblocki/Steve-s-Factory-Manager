@@ -1,5 +1,6 @@
 package vswe.stevesfactory.blocks;
 
+import static vswe.stevesfactory.SFMLogging.LOGGER;
 import static vswe.stevesfactory.compat.Compat.ADDONS_HOOKS;
 import static vswe.stevesfactory.compat.Compat.HAS_ADDONS;
 
@@ -8,11 +9,14 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.PriorityQueue;
 import java.util.Queue;
+import java.util.*;
+import java.io.*;
 
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.Container;
+import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
@@ -187,6 +191,115 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
                 return super.getMouseOver();
             }
         });
+        buttons.add(new Button(Localization.EXPORT){
+            @Override
+            protected void onClick(DataReader dr) {
+                return;
+            }
+            @Override
+            public boolean onClick(DataWriter dw) {
+                try {
+                    NBTTagCompound tagCompount = new NBTTagCompound();
+                    writeContentToNBT(tagCompount, true);
+                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                    CompressedStreamTools.writeCompressed(tagCompount, baos);
+                    String export = Base64.getEncoder().encodeToString(baos.toByteArray());
+                    GuiScreen.setClipboardString(export);
+                }
+                catch (Exception e)
+                {
+                    LOGGER.error(e);
+                }
+
+                return false;
+            }
+
+            @Override
+            public boolean isVisible() {
+                return true;
+            }
+
+            @Override
+            public boolean activateOnRelease() {
+                return true;
+            }
+        });
+        buttons.add(new Button(Localization.IMPORT)
+        {
+            @Override
+            protected void onClick(DataReader dr) {
+                NBTTagCompound nbt = dr.readNBT();
+                items.clear();
+                zLevelRenderingList.clear();
+                readContentFromNBT(nbt, true);
+                updateVariables();
+                markDirty();
+            }
+
+            @Override
+            public boolean onClick(DataWriter dw) {
+                //importFromClipBoard();
+
+                String clipboard = GuiScreen.getClipboardString().trim();
+                NBTTagCompound nbt = null;
+
+                byte[] data = Base64.getDecoder().decode(clipboard);
+                try {
+                    nbt = CompressedStreamTools.readCompressed(new ByteArrayInputStream(data));
+                }
+                catch (Exception e)
+                {
+                    LOGGER.error(e);
+                }
+
+                dw.writeNBT(nbt);
+                return true;
+            }
+
+            @Override
+            public boolean isVisible() {
+                return true;
+            }
+
+            @Override
+            public boolean activateOnRelease() {
+                return true;
+            }
+        });
+
+    }
+
+    private void importFromClipBoard(){
+        String clipboard = GuiScreen.getClipboardString().trim();
+        NBTTagCompound nbt = null;
+
+        byte[] data = Base64.getDecoder().decode(clipboard);
+        try {
+            nbt = CompressedStreamTools.readCompressed(new ByteArrayInputStream(data));
+        }
+        catch (Exception e)
+        {
+            LOGGER.error(e);
+        }
+
+        if(nbt == null)
+        {
+            return;
+        }
+
+        items.clear();
+        zLevelRenderingList.clear();
+        readContentFromNBT(nbt, true);
+        updateVariables();
+        markDirty();
+
+        for (Object o : worldObj.playerEntities) {
+            EntityPlayer player = (EntityPlayer) o;
+            if (player.openContainer instanceof ContainerManager
+                && ((ContainerManager) player.openContainer).getManager() == this) {
+                ((ContainerManager) player.openContainer).resync();
+            }
+        }
     }
 
     private List<Integer> removedIds;
@@ -922,5 +1035,4 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
         }
         nbtTagCompound.setTag(NBT_VARIABLES, variablesTag);
     }
-
 }

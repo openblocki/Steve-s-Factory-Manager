@@ -335,6 +335,8 @@ public enum Localization {
     LIMITLESS,
     ENLARGE_INTERFACES,
     AUTO_MOVE_FIRST,
+    EXPORT,
+    IMPORT,
 
     GIVE_PERMISSION,
     REVOKE_PERMISSION,
