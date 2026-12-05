@@ -146,10 +146,10 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
             @Override
             public boolean onClick(DataWriter dw) {
                 try {
-                    NBTTagCompound tagCompount = new NBTTagCompound();
-                    writeContentToNBT(tagCompount, true);
+                    NBTTagCompound tagCompound = new NBTTagCompound();
+                    writeContentToNBT(tagCompound, true);
                     ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                    CompressedStreamTools.writeCompressed(tagCompount, baos);
+                    CompressedStreamTools.writeCompressed(tagCompound, baos);
                     String export = Base64.getEncoder().encodeToString(baos.toByteArray());
                     GuiScreen.setClipboardString(export);
                 } catch (Exception e) {
