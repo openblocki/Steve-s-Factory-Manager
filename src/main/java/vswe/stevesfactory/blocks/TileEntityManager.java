@@ -12,6 +12,7 @@ import java.util.Queue;
 import java.util.*;
 import java.io.*;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
@@ -23,6 +24,7 @@ import net.minecraft.tileentity.TileEntity;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import net.minecraft.util.ChatComponentText;
 import vswe.stevesfactory.Localization;
 import vswe.stevesfactory.components.CommandExecutor;
 import vswe.stevesfactory.components.ComponentMenu;
@@ -136,6 +138,89 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
             }
         });
 
+        buttons.add(new Button(Localization.EXPORT) {
+            @Override
+            protected void onClick(DataReader dr) {
+            }
+
+            @Override
+            public boolean onClick(DataWriter dw) {
+                try {
+                    NBTTagCompound tagCompount = new NBTTagCompound();
+                    writeContentToNBT(tagCompount, true);
+                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                    CompressedStreamTools.writeCompressed(tagCompount, baos);
+                    String export = Base64.getEncoder().encodeToString(baos.toByteArray());
+                    GuiScreen.setClipboardString(export);
+                } catch (Exception e) {
+                    LOGGER.error(e);
+                }
+
+                return false;
+            }
+
+            @Override
+            public boolean isVisible() {
+                return true;
+            }
+
+            @Override
+            public boolean activateOnRelease() {
+                return true;
+            }
+        });
+
+        buttons.add(new Button(Localization.IMPORT) {
+
+            @Override
+            protected void onClick(DataReader dr) {
+                NBTTagCompound nbt = dr.readNBT();
+                items.clear();
+                zLevelRenderingList.clear();
+                readContentFromNBT(nbt, true);
+                updateVariables();
+                markDirty();
+            }
+
+            @Override
+            public boolean onClick(DataWriter dw) {
+                String clipboard = GuiScreen.getClipboardString().trim();
+                NBTTagCompound nbt = null;
+
+                try {
+                    byte[] data = Base64.getDecoder().decode(clipboard);
+                    nbt = CompressedStreamTools.readCompressed(new ByteArrayInputStream(data));
+                }
+                catch (IllegalArgumentException e) {
+                    Minecraft.getMinecraft().thePlayer.addChatMessage(new ChatComponentText("Import of Program Failed - ClipBoard Contents not Readable"));
+                    LOGGER.error(e);
+                    return false;
+                }
+                catch (IOException e) {
+                    Minecraft.getMinecraft().thePlayer.addChatMessage(new ChatComponentText("Import of Program Failed - Contents could not be Compressed"));
+                    LOGGER.error(e);
+                    return false;
+                }
+                if(nbt == null) {
+                    LOGGER.warn("Nothing to Update");
+                    return false;
+                }
+
+                dw.writeNBT(nbt);
+                return true;
+            }
+
+            @Override
+            public boolean isVisible() {
+                return true;
+            }
+
+            @Override
+            public boolean activateOnRelease() {
+                return true;
+            }
+        });
+
         buttons.add(new Button(Localization.EXIT_GROUP) {
 
             @Override
@@ -191,86 +276,6 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
                 return super.getMouseOver();
             }
         });
-
-
-        //TODO Fix why the Buttons are one slot to low
-        buttons.add(new Button(Localization.EXPORT) {
-            @Override
-            protected void onClick(DataReader dr) {
-                return;
-            }
-
-            @Override
-            public boolean onClick(DataWriter dw) {
-                try {
-                    NBTTagCompound tagCompount = new NBTTagCompound();
-                    writeContentToNBT(tagCompount, true);
-                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                    CompressedStreamTools.writeCompressed(tagCompount, baos);
-                    String export = Base64.getEncoder().encodeToString(baos.toByteArray());
-                    GuiScreen.setClipboardString(export);
-                } catch (Exception e) {
-                    LOGGER.error(e);
-                }
-
-                return false;
-            }
-
-            @Override
-            public boolean isVisible() {
-                return true;
-            }
-
-            @Override
-            public boolean activateOnRelease() {
-                return true;
-            }
-        });
-
-        buttons.add(new Button(Localization.IMPORT) {
-
-            @Override
-            protected void onClick(DataReader dr) {
-                NBTTagCompound nbt = dr.readNBT();
-                items.clear();
-                zLevelRenderingList.clear();
-                readContentFromNBT(nbt, true);
-                updateVariables();
-                markDirty();
-            }
-
-            @Override
-            public boolean onClick(DataWriter dw) {
-                //Before actually Importing add Popup to ask User if they actually want to => Will override everything
-
-                String clipboard = GuiScreen.getClipboardString().trim();
-                NBTTagCompound nbt = null;
-
-                try {
-                    byte[] data = Base64.getDecoder().decode(clipboard);
-                    nbt = CompressedStreamTools.readCompressed(new ByteArrayInputStream(data));
-
-                }
-                catch (Exception e) {
-                    // PopUp Telling the User that Import Failed => Not an actual export
-                    LOGGER.error(e);
-                }
-
-                dw.writeNBT(nbt);
-                return true;
-            }
-
-            @Override
-            public boolean isVisible() {
-                return true;
-            }
-
-            @Override
-            public boolean activateOnRelease() {
-                return true;
-            }
-        });
-
     }
 
     private List<Integer> removedIds;
