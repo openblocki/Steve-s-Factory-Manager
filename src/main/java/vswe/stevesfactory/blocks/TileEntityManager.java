@@ -139,6 +139,7 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
         });
 
         buttons.add(new Button(Localization.EXPORT) {
+
             @Override
             protected void onClick(DataReader dr) {
             }
