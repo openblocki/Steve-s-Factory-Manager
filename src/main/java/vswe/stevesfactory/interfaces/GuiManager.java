@@ -93,6 +93,7 @@ public class GuiManager extends GuiBase {
         if (useButtons) {
             for (int i = 0; i < manager.buttons.size(); i++) {
                 TileEntityManager.Button button = manager.buttons.get(i);
+
                 if (button.isVisible()) {
                     int srcButtonY = CollisionHelper.inBounds(
                             button.getX(),
@@ -109,11 +110,16 @@ public class GuiManager extends GuiBase {
                             TileEntityManager.BUTTON_SRC_Y + srcButtonY * TileEntityManager.BUTTON_SIZE_H,
                             TileEntityManager.BUTTON_SIZE_W,
                             TileEntityManager.BUTTON_SIZE_H);
+
+                    //Very Bad Bandaid Fix for the normally limited texture Atlas for the Button Icons. Even though it is unlikely new Buttons will get added, this should double the possible Button Textures
+                    //Instead of Uncleanly Looping back to the Top as soon as it reaches the end, it now cleanly moves to the top and one row to the Left
+                    int yMod = i<20?i:i-20;
+                    int xMod = i<20?0:-12;
                     drawTexture(
                             button.getX() + 1,
                             button.getY() + 1,
-                            TileEntityManager.BUTTON_INNER_SRC_X,
-                            TileEntityManager.BUTTON_INNER_SRC_Y + i * TileEntityManager.BUTTON_INNER_SIZE_H,
+                            TileEntityManager.BUTTON_INNER_SRC_X+ xMod,
+                            TileEntityManager.BUTTON_INNER_SRC_Y + yMod * TileEntityManager.BUTTON_INNER_SIZE_H,
                             TileEntityManager.BUTTON_INNER_SIZE_W,
                             TileEntityManager.BUTTON_INNER_SIZE_H);
                 }
